@@ -1,0 +1,57 @@
+# --- Biometric / personal data: NEVER commit ---
+data/*
+!data/.gitkeep
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+backup-*
+config.local.json
+diagnostico*.json
+diagnostics*.json
+benchmark*.json
+resultado*.json
+
+# --- Model weights (downloaded by ./instalar.sh) ---
+models/*
+!models/.gitkeep
+*.onnx
+*.pt
+*.pth
+*.zip
+
+# --- Secrets ---
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets.*
+credentials*
+
+# --- Python / tooling caches and environments ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.cache/
+.wheelhouse/
+*.egg-info/
+build/
+dist/
+
+# --- Local artifacts, logs and editors ---
+artifacts/
+*.log
+*.tmp
+.idea/
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db

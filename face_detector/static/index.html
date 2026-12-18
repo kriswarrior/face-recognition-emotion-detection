@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Registro y reconocimiento facial local para investigación personal.">
+  <title>Face Registry · Laboratorio local</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="#live" class="brand"><img src="/static/icon.svg" alt="" width="38" height="38"><span>Face Registry<small>LABORATORIO LOCAL</small></span></a>
+    <p class="nav-caption">ESPACIO DE TRABAJO</p>
+    <nav aria-label="Principal">
+      <button class="nav-item active" data-view="live"><span class="nav-icon">◉</span> Cámara en vivo <span class="nav-tag">LIVE</span></button>
+      <button class="nav-item" data-view="people"><span class="nav-icon">▦</span> Personas <span id="nav-count" class="count">0</span></button>
+      <button class="nav-item" data-view="history"><span class="nav-icon">◷</span> Historial</button>
+      <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Configuración</button>
+    </nav>
+    <div class="sidebar-bottom"><span class="local-icon">⌂</span><div>Solo en tu equipo<small>Vídeo y datos en localhost</small></div></div>
+    <button class="text-button help-button" id="help-open">Guía de uso y parámetros</button>
+    <span class="version">FACE REGISTRY / v1.0.0</span>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div><span class="breadcrumb">Laboratorio</span><span class="slash">/</span><span id="breadcrumb-current">Cámara en vivo</span></div><span id="system-badge" class="badge"><span class="status-dot"></span> Comprobando motor</span></header>
+    <main>
+      <div id="system-alert" class="notice" role="status" hidden></div>
+      <section id="view-live" class="view">
+        <div class="page-heading"><div><p class="eyebrow">DETECCIÓN Y RECONOCIMIENTO</p><h1>Cámara en vivo</h1><p>Identifica, registra y vuelve a reconocer.</p></div><span class="chip">Investigación personal</span></div>
+        <div class="panel source-panel">
+          <div class="source-controls">
+            <label class="field">Fuente de vídeo<select id="source-kind"><option value="webcam">Webcam conectada</option><option value="remote">Cámara o vídeo por URL</option></select></label>
+            <label class="field source-device" id="camera-select-field">Cámara<select id="camera-select"><option value="">Cámara predeterminada</option></select></label>
+            <label class="field source-url" id="source-url-field" hidden>URL de la fuente<input type="url" id="source-url" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="rtsp://192.168.1.20:554/stream o https://…"></label>
+            <label class="check"><input type="checkbox" id="mirror" checked> Espejo</label>
+            <button id="start-camera" class="button primary" disabled>Activar cámara</button><button id="stop-camera" class="button" hidden>Detener</button>
+          </div>
+          <p id="source-help" class="footnote">Selecciona una webcam conectada a tu ordenador.</p>
+        </div>
+        <div class="live-grid">
+          <div class="panel camera-panel">
+            <div class="panel-heading"><h2>Vista en vivo</h2><span class="badge muted" id="camera-badge">Cámara detenida</span></div>
+            <div class="emotion-controls">
+              <label class="check"><input id="emotion-toggle" type="checkbox" aria-describedby="emotion-help emotion-status"> Analizar emociones faciales</label>
+              <p id="emotion-status" class="footnote" role="status" aria-live="polite">Desactivado</p>
+              <p id="emotion-help" class="footnote">Expresión facial estimada, no estado emocional real. Se muestra por cara y no se guarda en el historial.</p>
+            </div>
+            <div id="stage" class="stage">
+              <video id="video" autoplay muted playsinline aria-label="Vídeo en directo de la webcam"></video>
+              <img id="remote-preview" alt="Vista en directo de la fuente por URL" hidden>
+              <canvas id="overlay" aria-hidden="true"></canvas>
+              <div id="camera-empty" class="camera-empty"><div class="focus-icon"><span></span></div><h3>Todo empieza con una cara</h3><p>Activa tu webcam para detectar personas.<br>Selecciona una cara para guardarla con un ID.</p><span>La cámara solo se activa cuando tú lo decides.</span></div>
+              <span id="live-indicator" class="live-indicator" hidden><span class="status-dot"></span> EN VIVO</span>
+            </div>
+            <div class="camera-footer"><span><i class="legend known"></i> Persona reconocida</span><span><i class="legend unknown"></i> Desconocida o pendiente</span><span id="resolution">Sin señal</span></div>
+          </div>
+          <aside class="panel detections-panel"><div class="panel-heading"><h2>Caras detectadas</h2><span id="detection-count" class="count">0</span></div><div id="detections" class="detections"><div class="empty-state compact"><span class="empty-symbol">⌕</span><h3>Esperando detecciones</h3><p>Las caras aparecerán aquí cuando actives la cámara.</p></div></div><div class="panel-note">Cada persona recibe su propio recuadro. Una coincidencia dudosa se mantiene como desconocida.</div></aside>
+        </div>
+        <div class="stats-grid live-stats">
+          <div class="stat"><span>Caras visibles</span><strong id="stat-faces">0</strong><small>En el último análisis</small></div>
+          <div class="stat"><span>Reconocidas</span><strong id="stat-known">0</strong><small>Coincidencias confirmadas</small></div>
+          <div class="stat"><span>Análisis por segundo</span><strong id="stat-fps">—</strong><small>Frecuencia de resultados</small></div>
+          <div class="stat"><span>Tiempo de análisis</span><strong id="stat-latency">—</strong><small id="engine-caption">Esperando al motor</small></div>
+        </div>
+        <div class="info-strip"><div class="info-symbol">i</div><p><strong>Un registro, varias muestras.</strong> Añade entre 5 y 10 capturas claras por persona, con pequeños cambios de ángulo e iluminación.</p><button class="text-button" id="guide-shortcut">Cómo funciona</button></div>
+      </section>
+      <section id="view-people" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">BIBLIOTECA FACIAL</p><h1>Personas registradas</h1><p>Un ID permanente. Un nombre cuando quieras.</p></div><div class="heading-actions"><button class="button" id="go-register">Registrar desde cámara</button><button class="button primary" id="open-import">Importar imágenes</button></div></div>
+        <section id="import-panel" class="panel import-panel" hidden aria-labelledby="import-title">
+          <div class="panel-heading"><div><h2 id="import-title">Importar caras desde imágenes</h2><p class="secondary">Selecciona fotos y revisa cada cara antes de guardarla.</p></div></div>
+          <div class="import-toolbar"><button class="button primary" id="pick-images">Elegir imágenes</button><button class="button" id="pick-folder">Elegir carpeta</button><button class="button" id="stop-import" hidden>Detener cola</button><button class="text-button" id="clear-import" disabled>Limpiar revisión</button></div>
+          <input type="file" id="image-files" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
+          <input type="file" id="image-folder" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" webkitdirectory multiple hidden>
+          <p class="footnote import-guidance">JPG, PNG y WebP · Hasta 50 imágenes por revisión · Máximo 20 MiB por imagen. Puedes asignar un nombre nuevo o añadir cada cara a una persona existente. Las caras pendientes caducan a los 30 minutos.</p>
+          <p id="import-status" class="import-status" role="status" aria-live="polite">Selecciona imágenes o una carpeta para empezar. Nada se guarda automáticamente.</p>
+          <div id="import-results" class="import-results"></div>
+        </section>
+        <div class="section-toolbar"><label class="search"><span>⌕</span><input id="people-search" type="search" placeholder="Buscar por nombre o ID" aria-label="Buscar personas"></label><span id="people-summary" class="secondary">0 personas</span></div>
+        <div id="people-grid" class="people-grid"></div>
+      </section>
+      <section id="view-history" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">ACTIVIDAD LOCAL</p><h1>Historial de apariciones</h1><p>Consulta cuándo se ha reconocido a cada persona.</p></div><a class="button" id="export-csv" href="/api/events.csv" download>Exportar CSV</a></div>
+        <div class="section-toolbar"><label class="select-label"><span class="sr-only">Filtrar persona</span><select id="history-person"><option value="">Todas las personas</option></select></label><span class="secondary" id="history-summary">0 apariciones</span><button class="text-button danger-text" id="clear-history">Vaciar historial</button></div>
+        <div class="panel table-wrap"><table><thead><tr><th>Persona</th><th>Primera detección</th><th>Última detección</th><th>Observaciones</th><th>Similitud máxima</th></tr></thead><tbody id="history-body"></tbody></table><div id="history-empty" class="empty-state" hidden><span class="empty-symbol">◷</span><h3>Todavía no hay apariciones</h3><p>Se guardarán al reconocer una persona con el registro de apariciones activado.</p></div></div>
+        <div class="pagination"><button id="history-prev" class="button">Anterior</button><span id="history-page" class="secondary">Página 1</span><button id="history-next" class="button">Siguiente</button></div>
+        <p class="footnote">Las observaciones continuas se agrupan en una aparición. Fechas mostradas en tu zona horaria; exportaciones en UTC.</p>
+      </section>
+      <section id="view-settings" class="view" hidden>
+        <div class="page-heading"><div><p class="eyebrow">AJUSTES DEL LABORATORIO</p><h1>Configuración</h1><p>Ajusta el equilibrio entre precisión, velocidad y registro.</p></div></div>
+        <div class="settings-grid"><form id="settings-form" class="panel settings-panel"><h2>Reconocimiento y captura</h2><p class="secondary">Los umbrales son valores iniciales para calibrar con tus propias pruebas.</p><div id="settings-fields" class="form-grid"></div><button type="submit" class="button primary">Guardar parámetros</button></form><div><div class="panel settings-panel"><h2>Motor en uso</h2><dl id="engine-details" class="details"></dl><p class="footnote">El modelo, proveedor, resolución del detector e hilos se cambian en config.local.json y requieren reiniciar.</p></div><div class="panel settings-panel settings-info"><h2>Datos en tu equipo</h2><p>Personas, fotos y vectores se guardan en <code>data/registry.sqlite3</code>. No se conserva el vídeo.</p><p>Para crear una copia consistente:</p><code class="code-block">./iniciar.sh backup</code><p class="footnote">La base contiene datos biométricos. Conserva tus copias en un lugar privado.</p></div></div></div>
+      </section>
+    </main>
+    <footer class="app-footer"><span>Procesamiento local · Sin servicios de reconocimiento externos</span><span>SCRFD + ArcFace</span></footer>
+  </div>
+  <dialog id="enroll-dialog"><form id="enroll-form"><div class="dialog-heading"><div><p class="eyebrow">CAPTURA FACIAL</p><h2>Guardar esta cara</h2></div><button type="button" class="icon-button" data-close="enroll-dialog" aria-label="Cerrar">×</button></div><div class="capture-preview"><img id="enroll-image" alt="Cara seleccionada"><div><strong id="enroll-track"></strong><p class="secondary">Se guardará esta captura exacta.<br>Caduca después de 60 segundos.</p></div></div><label class="field">Guardar como<select id="enroll-target"><option value="">Nueva persona</option></select></label><label class="field" id="enroll-name-field">Nombre (opcional)<input id="enroll-name" maxlength="100" placeholder="Por ejemplo, Carlos" autocomplete="off"><small>Si lo dejas vacío, se mostrará su ID.</small></label><p id="enroll-error" class="form-error" role="alert" hidden></p><div class="dialog-actions"><button type="button" class="button" data-close="enroll-dialog">Cancelar</button><button type="submit" class="button primary" id="enroll-submit">Guardar muestra</button></div></form></dialog>
+  <dialog id="person-dialog"><div class="dialog-heading"><div><p class="eyebrow">REGISTRO PERMANENTE</p><h2 id="person-title">Persona</h2></div><button class="icon-button" data-close="person-dialog" aria-label="Cerrar">×</button></div><form id="person-form"><label class="field">Nombre<input id="person-name" maxlength="100" autocomplete="off"></label><label class="check"><input id="person-monitored" type="checkbox"> Registrar apariciones en el historial</label><p class="footnote">Sin esta opción, seguirá reconociéndose y mostrando su etiqueta.</p><button class="button primary" type="submit">Guardar cambios</button></form><h3 class="samples-title">Muestras de referencia</h3><div id="person-samples" class="samples-grid"></div><p class="footnote">Eliminar todas las muestras mantiene el ID, pero deja de reconocer a la persona hasta que añadas otra.</p><button id="delete-person" class="button danger">Eliminar persona y sus datos</button></dialog>
+  <dialog id="confirm-dialog"><h2 id="confirm-title">Confirmar acción</h2><p id="confirm-text"></p><div class="dialog-actions"><button class="button" id="confirm-cancel">Cancelar</button><button class="button danger" id="confirm-ok">Eliminar</button></div></dialog>
+  <dialog id="help-dialog"><div class="dialog-heading"><div><p class="eyebrow">GUÍA RÁPIDA</p><h2>Tu laboratorio facial</h2></div><button class="icon-button" data-close="help-dialog" aria-label="Cerrar">×</button></div><ol class="guide-steps"><li><strong>Activa la cámara.</strong> Permite su uso en el navegador y comprueba que tu cara está enfocada.</li><li><strong>Selecciona una cara.</strong> Pulsa «Guardar cara» en su tarjeta. Con varias personas, revisa la foto seleccionada.</li><li><strong>Crea un registro.</strong> Escribe un nombre o deja que aparezca su ID permanente.</li><li><strong>Añade ejemplos.</strong> Vuelve a guardar capturas escogiendo la persona existente. Recomendamos 5–10 muestras variadas y claras.</li><li><strong>Comprueba el reconocimiento.</strong> Tras varias coincidencias consecutivas, la etiqueta cambia al nombre o ID guardado.</li></ol><p>Una cara desconocida tiene un ID temporal <code>T-…</code>. Al guardarla obtiene un ID permanente <code>P-…</code>, que se conserva al reiniciar.</p><p>La similitud mide cercanía entre vectores; <strong>no es un porcentaje de certeza</strong>. Si aparecen falsos positivos, aumenta el umbral o el margen en Configuración.</p><p>Los ejemplos se añaden manualmente para evitar errores acumulativos. Esta versión no verifica presencia real: una fotografía puede producir una coincidencia.</p><p class="footnote">Documentación completa: README.md y docs/ en la carpeta del proyecto. Referencia API sin conexión: <a href="/docs" target="_blank" rel="noopener">localhost/docs</a>.</p></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

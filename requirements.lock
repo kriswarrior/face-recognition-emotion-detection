@@ -1,0 +1,22 @@
+# Entorno CPU validado con CPython 3.12 en Linux x86_64. No incluye paquetes de pruebas.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.141.1
+flatbuffers==25.12.19
+h11==0.16.0
+idna==3.20
+numpy==2.5.4
+onnxruntime==1.31.1
+packaging==26.4
+Pillow==12.3.0
+protobuf==7.36.2
+pydantic==2.14.3
+pydantic-core==2.50.4
+starlette==1.10.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+uvicorn==0.54.0
+websockets==15.0.1
+-r requirements-emotions.txt

@@ -1,0 +1,19 @@
+{
+  "model_pack": "buffalo_l",
+  "provider": "auto",
+  "detector_size": 640,
+  "detection_threshold": 0.65,
+  "similarity_threshold": 0.48,
+  "ambiguity_margin": 0.08,
+  "confirmation_frames": 3,
+  "min_face_size": 60,
+  "min_sharpness": 25.0,
+  "max_faces": 20,
+  "analysis_fps": 8,
+  "frame_width": 1280,
+  "track_ttl_seconds": 1.5,
+  "event_gap_seconds": 10,
+  "retention_days": 90,
+  "max_samples_per_person": 30,
+  "inference_threads": 6
+}
