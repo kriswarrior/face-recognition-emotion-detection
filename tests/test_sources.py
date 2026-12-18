@@ -2,6 +2,7 @@ import asyncio
 from contextlib import suppress
 import shutil
 import subprocess
+import time
 import numpy as np
 import pytest
 from PIL import Image
@@ -98,6 +99,10 @@ def test_disconnect_interrupts_stalled_source(client,network_stub,monkeypatch):
         ws.send_json({"url":"http://camera.test/slow"})
         assert ws.receive_json()["type"]=="ready"
         ws.send_text("next")
+    # The server tears the session down asynchronously after the socket closes: wait (bounded) for it.
+    deadline=time.monotonic()+5
+    while time.monotonic()<deadline and not (network_stub[0].test_closed and not client.app.state.runtime.sessions):
+        time.sleep(.01)
     assert network_stub[0].test_closed
     assert not client.app.state.runtime.sessions
 

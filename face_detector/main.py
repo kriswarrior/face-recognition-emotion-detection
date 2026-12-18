@@ -487,12 +487,22 @@ def create_app(settings=None, store=None, engine_factory=Engine, network_source_
             except (RuntimeError,WebSocketDisconnect):
                 pass
         finally:
-            for task in (pending_request,frame_task):
-                if task:
-                    task.cancel()
-            await asyncio.gather(*(t for t in (pending_request,frame_task) if t),return_exceptions=True)
-            await source.close()
-            runtime.close_session(session)
+            tasks = [t for t in (pending_request, frame_task) if t]
+            for task in tasks:
+                task.cancel()
+
+            async def cleanup():
+                try:
+                    await asyncio.gather(*tasks, return_exceptions=True)
+                finally:
+                    await source.close()
+
+            # Shielded: even if this handler is itself cancelled (server shutdown), the
+            # source (an FFmpeg subprocess) is still closed and the session released.
+            try:
+                await asyncio.shield(asyncio.ensure_future(cleanup()))
+            finally:
+                runtime.close_session(session)
 
     @app.get("/")
     def index():
