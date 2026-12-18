@@ -47,7 +47,7 @@ def decode_image(raw):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(BytesIO(raw)) as image:
+            with Image.open(BytesIO(raw), formats=["JPEG", "PNG"]) as image:
                 if image.format not in ("JPEG", "PNG"):
                     raise ValueError("Utiliza imágenes JPEG o PNG")
                 if image.width < 32 or image.height < 32 or image.width * image.height > MAX_PIXELS:
@@ -64,7 +64,7 @@ def decode_upload(raw):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(BytesIO(raw)) as source:
+            with Image.open(BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as source:
                 if source.format not in ("JPEG", "PNG", "WEBP"):
                     raise ValueError("Formato no compatible. Utiliza JPG, PNG o WebP.")
                 if min(source.size) < 32 or source.width * source.height > MAX_UPLOAD_PIXELS:
@@ -73,7 +73,10 @@ def decode_upload(raw):
                 image.thumbnail((MAX_UPLOAD_EDGE, MAX_UPLOAD_EDGE), Image.Resampling.LANCZOS)
                 image.info.clear()
                 return image
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+    except UnidentifiedImageError as exc:
+        # Only JPEG/PNG/WebP decoders are tried (formats=...), so other formats land here.
+        raise ValueError("Formato no compatible o archivo dañado. Utiliza JPG, PNG o WebP.") from exc
+    except (OSError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
         raise ValueError("No se pudo leer la imagen; comprueba que el archivo no esté dañado") from exc
 
 

@@ -145,6 +145,6 @@ def test_photo_dimension_limit_rejected_before_loading(monkeypatch):
         width,height=size
         def __enter__(self):return self
         def __exit__(self,*args):pass
-    monkeypatch.setattr("PIL.Image.open",lambda *a:TooLarge())
+    monkeypatch.setattr("PIL.Image.open",lambda *a,**kw:TooLarge())
     with pytest.raises(ValueError,match="50 megapíxeles"):
         decode_upload(b"synthetic image header")
